@@ -28,6 +28,9 @@ export default function HlsPlayer({ src, poster }: HlsPlayerProps) {
       const hls = new Hls({
         maxBufferLength: 30,
         maxMaxBufferLength: 60,
+        xhrSetup: (xhr: XMLHttpRequest) => {
+          xhr.withCredentials = true;
+        },
       });
       hlsRef.current = hls;
 

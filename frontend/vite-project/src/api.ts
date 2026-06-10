@@ -22,6 +22,7 @@ export async function requestUpload(
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ title, fileExtension }),
+    credentials: 'include',
   });
 
   if (!res.ok) {
@@ -62,7 +63,9 @@ export async function uploadFileToS3(
 }
 
 export async function getVideoStatus(videoId: string): Promise<VideoStatus> {
-  const res = await fetch(`${API_BASE_URL}/api/videos/${videoId}`);
+  const res = await fetch(`${API_BASE_URL}/api/videos/${videoId}`, {
+    credentials: 'include',
+  });
 
   if (!res.ok) {
     const data = await res.json().catch(() => ({}));
