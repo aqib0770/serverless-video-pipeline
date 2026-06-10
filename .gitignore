@@ -143,3 +143,7 @@ vite.config.ts.timestamp-*
 .vite/
 
 *.zip
+
+# CloudFront private keys
+private_key.pem
+*.pem
