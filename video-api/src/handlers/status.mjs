@@ -4,6 +4,11 @@
  * Returns the video metadata stored in DynamoDB, including streaming URLs
  * once the transcoding pipeline has marked the record as COMPLETED.
  *
+ * When the status is COMPLETED, the response also sets CloudFront signed
+ * cookies via Set-Cookie headers. These cookies allow the browser to
+ * access HLS content on the CDN (videocdn.aqibansari.xyz) without
+ * needing a separate cookie-fetching endpoint.
+ *
  * @example
  * // Lambda test event (API Gateway REST API format)
  * {
@@ -20,6 +25,7 @@
 
 import { success, error } from '../lib/response.mjs';
 import { getVideoRecord } from '../lib/dynamo.mjs';
+import { generateCookieHeaders } from '../lib/cloudfront-cookies.mjs';
 
 /**
  * Lambda handler.
@@ -41,15 +47,29 @@ export async function handler(event) {
       return error(`Video not found: ${videoId}`, 404);
     }
 
-    // Return only the fields the client needs — avoids leaking internal data.
-    return success({
+    const body = {
       id: record.id,
       title: record.title,
       status: record.status,
       hlsUrl: record.hlsUrl ?? null,
       thumbnailUrl: record.thumbnailUrl ?? null,
       createdAt: record.createdAt,
-    });
+    };
+
+    // When the video is ready, set CloudFront signed cookies so the
+    // browser can stream HLS content from the CDN.
+    if (record.status === 'COMPLETED') {
+      try {
+        const setCookieHeaders = generateCookieHeaders();
+        return success(body, 200, { 'Set-Cookie': setCookieHeaders });
+      } catch (cookieErr) {
+        // Cookie generation failed — still return the video data so the
+        // frontend knows transcoding succeeded, but log the problem.
+        console.error('[status] Failed to generate CloudFront cookies:', cookieErr);
+      }
+    }
+
+    return success(body);
   } catch (err) {
     console.error('[status] Unhandled error:', err);
     return error('Internal server error. Please try again later.', 500);
