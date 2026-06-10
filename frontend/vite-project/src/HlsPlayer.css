@@ -1,0 +1,72 @@
+.player-wrapper {
+  position: relative;
+  width: 100%;
+}
+
+.video-element {
+  width: 100%;
+  max-height: 500px;
+  background: #000;
+  border-radius: 4px;
+  display: block;
+}
+
+/* ── Quality Control ─────────────────────────────────────── */
+
+.quality-control {
+  position: absolute;
+  bottom: 52px;
+  right: 8px;
+}
+
+.quality-btn {
+  padding: 4px 10px;
+  font-size: 0.75rem;
+  font-family: var(--font);
+  font-weight: 500;
+  color: #e5e5e5;
+  background: rgba(0, 0, 0, 0.7);
+  border: none;
+  border-radius: 3px;
+  cursor: pointer;
+  letter-spacing: 0.02em;
+}
+
+.quality-btn:hover {
+  background: rgba(0, 0, 0, 0.85);
+}
+
+/* ── Quality Menu ────────────────────────────────────────── */
+
+.quality-menu {
+  position: absolute;
+  bottom: 100%;
+  right: 0;
+  margin-bottom: 4px;
+  background: rgba(17, 17, 17, 0.95);
+  border-radius: 4px;
+  overflow: hidden;
+  min-width: 80px;
+}
+
+.quality-option {
+  display: block;
+  width: 100%;
+  padding: 7px 14px;
+  font-size: 0.75rem;
+  font-family: var(--font);
+  color: #999;
+  background: none;
+  border: none;
+  text-align: left;
+  cursor: pointer;
+}
+
+.quality-option:hover {
+  color: #e5e5e5;
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.quality-option.active {
+  color: #e5e5e5;
+}
