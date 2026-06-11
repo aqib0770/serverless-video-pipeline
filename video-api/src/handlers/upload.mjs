@@ -1,35 +1,11 @@
-/**
- * POST /api/upload — request a pre-signed S3 URL for video upload.
- *
- * Flow:
- *   1. Validate title + fileExtension from the request body.
- *   2. Create a DynamoDB record with status PROCESSING.
- *   3. Generate a pre-signed PUT URL so the client uploads directly to S3.
- *   4. Return the videoId and presignedUrl to the caller.
- *
- * @example
- * // Lambda test event (API Gateway REST API format)
- * {
- *   "httpMethod": "POST",
- *   "path": "/api/upload",
- *   "headers": { "Content-Type": "application/json" },
- *   "requestContext": {
- *     "identity": { "sourceIp": "203.0.113.42" }
- *   },
- *   "body": "{\"title\":\"My Awesome Video\",\"fileExtension\":\"mp4\"}"
- * }
- */
-
 import crypto from 'node:crypto';
 import config from '../config.mjs';
 import { success, error } from '../lib/response.mjs';
 import { createVideoRecord } from '../lib/dynamo.mjs';
 import { generatePresignedPutUrl } from '../lib/s3.mjs';
 
-/** Allowed raw-upload file extensions. */
 const ALLOWED_EXTENSIONS = new Set(['mp4', 'mov', 'avi', 'mkv', 'webm', 'wmv', 'flv']);
 
-/** Basic extension → MIME mapping for the pre-signed URL Content-Type. */
 const MIME_MAP = {
   mp4: 'video/mp4',
   mov: 'video/quicktime',
@@ -40,19 +16,11 @@ const MIME_MAP = {
   flv: 'video/x-flv',
 };
 
-/**
- * Lambda handler.
- *
- * @param {import('aws-lambda').APIGatewayProxyEvent} event
- * @returns {Promise<import('aws-lambda').APIGatewayProxyResult>}
- */
 export async function handler(event) {
   try {
-    // --- Parse body (API Gateway may pass a string or a pre-parsed object) ---
     const body =
       typeof event.body === 'string' ? JSON.parse(event.body) : event.body ?? {};
 
-    // --- Validate required fields ---
     const { title, fileExtension } = body;
 
     if (!title || typeof title !== 'string' || title.trim().length === 0) {
@@ -67,7 +35,6 @@ export async function handler(event) {
       );
     }
 
-    // --- Create record & pre-signed URL ---
     const videoId = crypto.randomUUID();
     const s3Key = `uploads/${videoId}.${ext}`;
 

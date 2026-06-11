@@ -1,38 +1,7 @@
-/**
- * GET /api/videos/{id} — retrieve current processing status for a video.
- *
- * Returns the video metadata stored in DynamoDB, including streaming URLs
- * once the transcoding pipeline has marked the record as COMPLETED.
- *
- * When the status is COMPLETED, the response also sets CloudFront signed
- * cookies via Set-Cookie headers. These cookies allow the browser to
- * access HLS content on the CDN (videocdn.aqibansari.xyz) without
- * needing a separate cookie-fetching endpoint.
- *
- * @example
- * // Lambda test event (API Gateway REST API format)
- * {
- *   "httpMethod": "GET",
- *   "path": "/api/videos/a1b2c3d4-e5f6-7890-abcd-ef1234567890",
- *   "pathParameters": {
- *     "id": "a1b2c3d4-e5f6-7890-abcd-ef1234567890"
- *   },
- *   "requestContext": {
- *     "identity": { "sourceIp": "203.0.113.42" }
- *   }
- * }
- */
-
 import config from '../config.mjs';
 import { success, error } from '../lib/response.mjs';
 import { getVideoRecord } from '../lib/dynamo.mjs';
 
-/**
- * Lambda handler.
- *
- * @param {import('aws-lambda').APIGatewayProxyEvent} event
- * @returns {Promise<import('aws-lambda').APIGatewayProxyResult>}
- */
 export async function handler(event) {
   try {
     const videoId = event.pathParameters?.id;
@@ -56,8 +25,6 @@ export async function handler(event) {
       createdAt: record.createdAt,
     };
 
-    // When the video is ready, optionally set CloudFront signed cookies
-    // so the browser can stream HLS content from a CDN.
     if (record.status === 'COMPLETED' && config.CLOUDFRONT_DOMAIN && config.CLOUDFRONT_KEY_PAIR_ID) {
       try {
         const { generateCookieHeaders } = await import('../lib/cloudfront-cookies.mjs');
