@@ -61,7 +61,7 @@ export async function handler(event) {
     if (record.status === 'COMPLETED') {
       try {
         const setCookieHeaders = generateCookieHeaders();
-        return success(body, 200, { 'Set-Cookie': setCookieHeaders });
+        return success(body, 200, setCookieHeaders);
       } catch (cookieErr) {
         // Cookie generation failed — still return the video data so the
         // frontend knows transcoding succeeded, but log the problem.
