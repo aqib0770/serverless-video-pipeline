@@ -10,7 +10,7 @@
 
 const CORS_HEADERS = {
   'Content-Type': 'application/json',
-  'Access-Control-Allow-Origin': 'https://video.aqibansari.xyz',
+  'Access-Control-Allow-Origin': 'https://videostream.aqibansari.xyz',
   'Access-Control-Allow-Credentials': 'true',
   'Access-Control-Allow-Headers': 'Content-Type,x-webhook-secret',
   'Access-Control-Allow-Methods': 'GET,POST,OPTIONS',
@@ -19,21 +19,23 @@ const CORS_HEADERS = {
 /**
  * Build a successful API Gateway proxy response.
  *
- * @param {unknown}               body                — payload to JSON-serialise
- * @param {number}                [statusCode=200]
- * @param {{ 'Set-Cookie'?: string[] }} [multiValueHeaders] — headers that need
- *   multiple values (e.g. several Set-Cookie entries).
+ * @param {unknown}    body            — payload to JSON-serialise
+ * @param {number}     [statusCode=200]
+ * @param {string[]}   [cookies]       — Set-Cookie header values (one per cookie).
+ *   Included as both `cookies` (HTTP API v2) and `multiValueHeaders` (REST API v1)
+ *   for compatibility across API Gateway versions.
  * @returns {import('aws-lambda').APIGatewayProxyResult}
  */
-export function success(body, statusCode = 200, multiValueHeaders = undefined) {
+export function success(body, statusCode = 200, cookies = undefined) {
   const response = {
     statusCode,
     headers: CORS_HEADERS,
     body: JSON.stringify(body),
   };
 
-  if (multiValueHeaders) {
-    response.multiValueHeaders = multiValueHeaders;
+  if (cookies) {
+    response.cookies = cookies;                              // HTTP API v2
+    response.multiValueHeaders = { 'Set-Cookie': cookies };  // REST API v1
   }
 
   return response;
