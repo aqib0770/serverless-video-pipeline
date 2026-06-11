@@ -3,10 +3,9 @@
  *
  * Flow:
  *   1. Validate title + fileExtension from the request body.
- *   2. Rate-limit: max 2 uploads per IP per day.
- *   3. Create a DynamoDB record with status PROCESSING.
- *   4. Generate a pre-signed PUT URL so the client uploads directly to S3.
- *   5. Return the videoId and presignedUrl to the caller.
+ *   2. Create a DynamoDB record with status PROCESSING.
+ *   3. Generate a pre-signed PUT URL so the client uploads directly to S3.
+ *   4. Return the videoId and presignedUrl to the caller.
  *
  * @example
  * // Lambda test event (API Gateway REST API format)
@@ -24,7 +23,7 @@
 import crypto from 'node:crypto';
 import config from '../config.mjs';
 import { success, error } from '../lib/response.mjs';
-import { createVideoRecord, countTodayUploads } from '../lib/dynamo.mjs';
+import { createVideoRecord } from '../lib/dynamo.mjs';
 import { generatePresignedPutUrl } from '../lib/s3.mjs';
 
 /** Allowed raw-upload file extensions. */
@@ -68,23 +67,11 @@ export async function handler(event) {
       );
     }
 
-    // --- Extract uploader IP (REST API v1 or HTTP API v2) ---
-    const ip =
-      event.requestContext?.identity?.sourceIp ??
-      event.requestContext?.http?.sourceIp ??
-      'unknown';
-
-    // --- Rate-limit: max N uploads per IP per calendar day (UTC) ---
-    const todayCount = await countTodayUploads(ip);
-    if (todayCount >= config.DAILY_UPLOAD_LIMIT) {
-      return error(`Daily upload limit reached. Maximum ${config.DAILY_UPLOAD_LIMIT} videos per day.`, 429);
-    }
-
     // --- Create record & pre-signed URL ---
     const videoId = crypto.randomUUID();
     const s3Key = `uploads/${videoId}.${ext}`;
 
-    await createVideoRecord(videoId, title.trim(), ip, ext);
+    await createVideoRecord(videoId, title.trim(), ext);
 
     const presignedUrl = await generatePresignedPutUrl(s3Key, MIME_MAP[ext]);
 

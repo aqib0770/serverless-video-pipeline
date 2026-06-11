@@ -23,9 +23,9 @@
  * }
  */
 
+import config from '../config.mjs';
 import { success, error } from '../lib/response.mjs';
 import { getVideoRecord } from '../lib/dynamo.mjs';
-import { generateCookieHeaders } from '../lib/cloudfront-cookies.mjs';
 
 /**
  * Lambda handler.
@@ -56,15 +56,14 @@ export async function handler(event) {
       createdAt: record.createdAt,
     };
 
-    // When the video is ready, set CloudFront signed cookies so the
-    // browser can stream HLS content from the CDN.
-    if (record.status === 'COMPLETED') {
+    // When the video is ready, optionally set CloudFront signed cookies
+    // so the browser can stream HLS content from a CDN.
+    if (record.status === 'COMPLETED' && config.CLOUDFRONT_DOMAIN && config.CLOUDFRONT_KEY_PAIR_ID) {
       try {
+        const { generateCookieHeaders } = await import('../lib/cloudfront-cookies.mjs');
         const setCookieHeaders = generateCookieHeaders();
         return success(body, 200, setCookieHeaders);
       } catch (cookieErr) {
-        // Cookie generation failed — still return the video data so the
-        // frontend knows transcoding succeeded, but log the problem.
         console.error('[status] Failed to generate CloudFront cookies:', cookieErr);
       }
     }

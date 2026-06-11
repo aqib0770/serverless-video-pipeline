@@ -1,10 +1,10 @@
 # video-api
 
-Serverless API layer for the **VideoStream** video processing pipeline. Provides three AWS Lambda handlers behind API Gateway:
+Serverless API layer for the serverless video processing pipeline. Provides three AWS Lambda handlers behind API Gateway:
 
 | Endpoint | Method | Description |
 |---|---|---|
-| `/api/upload` | POST | Validate input, rate-limit, create a DynamoDB record, return a pre-signed S3 PUT URL |
+| `/api/upload` | POST | Validate input, create a DynamoDB record, return a pre-signed S3 PUT URL |
 | `/api/videos/{id}` | GET | Retrieve video metadata and current processing status |
 | `/api/webhook/video-complete` | POST | Called by the transcoding pipeline to mark a video as completed |
 
@@ -12,13 +12,14 @@ Serverless API layer for the **VideoStream** video processing pipeline. Provides
 
 ## Environment Variables
 
-| Variable | Description | Example |
+| Variable | Description | Required |
 |---|---|---|
-| `TABLE_NAME` | DynamoDB table for video metadata | `VideoStream-Videos` |
-| `UPLOAD_BUCKET_NAME` | S3 bucket for raw video uploads | `videostream-uploads-prod` |
-| `WEBHOOK_SECRET` | Shared secret for authenticating webhook calls | `super-secret-key-123` |
-| `CLOUDFRONT_DOMAIN` | CloudFront distribution domain | `d1234abcdef.cloudfront.net` |
-| `AWS_REGION` | AWS region (set automatically by the Lambda runtime) | `us-east-1` |
+| `TABLE_NAME` | DynamoDB table for video metadata | Yes |
+| `UPLOAD_BUCKET_NAME` | S3 bucket for raw video uploads | Yes |
+| `WEBHOOK_SECRET` | Shared secret for authenticating webhook calls | Yes |
+| `AWS_REGION` | AWS region (set automatically by the Lambda runtime) | No |
+| `CLOUDFRONT_DOMAIN` | CloudFront distribution domain for signed cookies | No |
+| `CLOUDFRONT_KEY_PAIR_ID` | CloudFront key pair ID for signed cookies | No |
 
 ---
 
@@ -44,7 +45,6 @@ zip -r video-api.zip . -x '*.git*' 'node_modules/.cache/*'
 |---|---|---|
 | `id` | String (PK) | UUID generated on upload |
 | `title` | String | User-provided video title |
-| `uploaderIp` | String | Requester IP address |
 | `fileExtension` | String | Original file extension |
 | `status` | String | `PROCESSING` or `COMPLETED` |
 | `hlsUrl` | String | HLS manifest URL (set on completion) |
@@ -52,8 +52,6 @@ zip -r video-api.zip . -x '*.git*' 'node_modules/.cache/*'
 | `createdAt` | String | ISO-8601 creation timestamp |
 | `updatedAt` | String | ISO-8601 last-update timestamp |
 | `ttl` | Number | Unix epoch seconds (auto-expire after 2 hours) |
-
-**GSI:** `uploaderIp-createdAt-index` — partition key `uploaderIp`, sort key `createdAt`
 
 ---
 

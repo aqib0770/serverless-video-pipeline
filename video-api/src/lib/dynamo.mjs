@@ -11,7 +11,6 @@ import {
   PutCommand,
   GetCommand,
   UpdateCommand,
-  QueryCommand,
 } from '@aws-sdk/lib-dynamodb';
 import config from '../config.mjs';
 
@@ -32,10 +31,9 @@ const docClient = DynamoDBDocumentClient.from(ddbClient, {
  *
  * @param {string} videoId       — UUID primary key
  * @param {string} title         — user-provided title
- * @param {string} uploaderIp    — requester IP (used for rate-limiting)
  * @param {string} fileExtension — original file extension (e.g. "mp4")
  */
-export async function createVideoRecord(videoId, title, uploaderIp, fileExtension) {
+export async function createVideoRecord(videoId, title, fileExtension) {
   const now = new Date();
 
   await docClient.send(
@@ -44,7 +42,6 @@ export async function createVideoRecord(videoId, title, uploaderIp, fileExtensio
       Item: {
         id: videoId,
         title,
-        uploaderIp,
         fileExtension,
         status: 'PROCESSING',
         createdAt: now.toISOString(),
@@ -97,41 +94,4 @@ export async function updateVideoStatus(videoId, status, hlsUrl, thumbnailUrl) {
       },
     }),
   );
-}
-
-/**
- * Count how many non-expired uploads an IP has made today.
- *
- * Uses the `uploaderIp-createdAt-index` GSI and filters out rows whose
- * TTL has already passed (DynamoDB TTL deletion is best-effort / async,
- * so expired items can linger for up to 48 hours).
- *
- * @param   {string} uploaderIp
- * @returns {Promise<number>}
- */
-export async function countTodayUploads(uploaderIp) {
-  const todayStart = new Date();
-  todayStart.setUTCHours(0, 0, 0, 0);
-
-  const nowEpoch = Math.floor(Date.now() / 1000);
-
-  const { Count } = await docClient.send(
-    new QueryCommand({
-      TableName: config.TABLE_NAME,
-      IndexName: 'uploaderIp-createdAt-index',
-      KeyConditionExpression: 'uploaderIp = :ip AND createdAt >= :todayStart',
-      FilterExpression: '#ttl > :now',
-      ExpressionAttributeNames: {
-        '#ttl': 'ttl',
-      },
-      ExpressionAttributeValues: {
-        ':ip': uploaderIp,
-        ':todayStart': todayStart.toISOString(),
-        ':now': nowEpoch,
-      },
-      Select: 'COUNT',
-    }),
-  );
-
-  return Count ?? 0;
 }

@@ -10,8 +10,7 @@
 
 const CORS_HEADERS = {
   'Content-Type': 'application/json',
-  'Access-Control-Allow-Origin': 'https://videostream.aqibansari.xyz',
-  'Access-Control-Allow-Credentials': 'true',
+  'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'Content-Type,x-webhook-secret',
   'Access-Control-Allow-Methods': 'GET,POST,OPTIONS',
 };

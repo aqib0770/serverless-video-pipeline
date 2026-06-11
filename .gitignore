@@ -147,3 +147,9 @@ vite.config.ts.timestamp-*
 # CloudFront private keys
 private_key.pem
 *.pem
+
+# Sample video
+review.mp4
+
+# Frontend (hosted-only)
+frontend/

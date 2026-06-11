@@ -21,7 +21,15 @@ import config from '../config.mjs';
 // ---------------------------------------------------------------------------
 // Private key — loaded once per cold start
 // ---------------------------------------------------------------------------
-const privateKey = readFileSync('./private_key.pem', 'utf8');
+let privateKey;
+try {
+  privateKey = readFileSync('./private_key.pem', 'utf8');
+} catch {
+  throw new Error(
+    'CloudFront private key not found. Set CLOUDFRONT_DOMAIN and CLOUDFRONT_KEY_PAIR_ID ' +
+    'in your Lambda environment variables and place private_key.pem in the function root.',
+  );
+}
 
 // ---------------------------------------------------------------------------
 // Public API
